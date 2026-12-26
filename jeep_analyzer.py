@@ -85,19 +85,24 @@ def get_stock_metrics(ticker_symbol):
 
     # 2. Cash Conversion & FCF Yield (Terry Smith > 80% & > 4%)
     net_now = safe_get(inc, ["Net Income"], 0)
+    ebit_now = safe_get(inc, ["Operating Income", "EBIT"], 0)
     fcf_now = safe_get(cf, ["Free Cash Flow"], 0)
     market_cap = info.get("marketCap")
+    ev = info.get("enterpriseValue")
 
     cash_conv = (fcf_now / net_now) * 100.0 if (fcf_now is not None and net_now and net_now > 0) else None
     fcf_yield = (fcf_now / market_cap) * 100.0 if (fcf_now is not None and market_cap and market_cap > 0) else None
 
-    # 3. Phil Town 4 Growth CAGRs (> 10%) using valid non-empty columns
+    # 3. Earnings Yield (EBIT / Enterprise Value > 6.0%)
+    earnings_yield = (ebit_now / ev) * 100.0 if (ebit_now is not None and ev and ev > 0) else None
+
+    # 4. Phil Town 4 Growth CAGRs (> 10%)
     sales_cagr = get_metric_cagr(inc, ["Total Revenue"])
     eps_cagr   = get_metric_cagr(inc, ["Diluted EPS", "Basic EPS"])
     eq_cagr    = get_metric_cagr(bal, ["Stockholders Equity", "Total Stockholder Equity"])
     fcf_cagr   = get_metric_cagr(cf, ["Free Cash Flow"])
 
-    # 8-Point Jeep Scorecard
+    # 9-Point Jeep Scorecard
     checks = [
         (avg_roce is not None and avg_roce >= 15.0),
         (avg_roic is not None and avg_roic >= 10.0),
@@ -106,7 +111,8 @@ def get_stock_metrics(ticker_symbol):
         (eps_cagr is not None and eps_cagr >= 10.0),
         (eq_cagr is not None and eq_cagr >= 10.0),
         (fcf_cagr is not None and fcf_cagr >= 10.0),
-        (fcf_yield is not None and fcf_yield >= 4.0)
+        (fcf_yield is not None and fcf_yield >= 4.0),
+        (earnings_yield is not None and earnings_yield >= 6.0)
     ]
 
     return {
@@ -120,7 +126,8 @@ def get_stock_metrics(ticker_symbol):
         "eps": eps_cagr,
         "eq": eq_cagr,
         "fcf": fcf_cagr,
-        "yield": fcf_yield
+        "yield": fcf_yield,
+        "ey": earnings_yield
     }
 
 def print_table(results, errors):
@@ -129,12 +136,12 @@ def print_table(results, errors):
     header = (
         f"{'TICKER':<6} | {'PRICE':>8} | {'SCORE':>5} | "
         f"{'ROCE':>6} | {'ROIC':>6} | {'CONV':>6} | {'SALES':>6} | "
-        f"{'EPS':>6} | {'EQUITY':>6} | {'FCF_G':>6} | {'FCFYld':>6}"
+        f"{'EPS':>6} | {'EQUITY':>6} | {'FCF_G':>6} | {'FCFYld':>6} | {'EY':>6}"
     )
     targets = (
-        f"{'Target':<6} | {'':>8} | {'(/8)':>5} | "
+        f"{'Target':<6} | {'':>8} | {'(/9)':>5} | "
         f"{'(>15%)':>6} | {'(>10%)':>6} | {'(>80%)':>6} | {'(>10%)':>6} | "
-        f"{'(>10%)':>6} | {'(>10%)':>6} | {'(>10%)':>6} | {'(>4.0%)':>6}"
+        f"{'(>10%)':>6} | {'(>10%)':>6} | {'(>10%)':>6} | {'(>4.0%)':>6} | {'(>6.0%)':>6}"
     )
 
     print("\n" + "=" * len(header))
@@ -144,9 +151,9 @@ def print_table(results, errors):
 
     for r in results:
         row = (
-            f"{r['ticker']:<6} | ${r['price']:>7.2f} | {r['score']:>3}/8 | "
+            f"{r['ticker']:<6} | ${r['price']:>7.2f} | {r['score']:>3}/9 | "
             f"{fmt(r['roce']):>6} | {fmt(r['roic']):>6} | {fmt(r['conv']):>6} | {fmt(r['sales']):>6} | "
-            f"{fmt(r['eps']):>6} | {fmt(r['eq']):>6} | {fmt(r['fcf']):>6} | {fmt(r['yield'], 2):>6}"
+            f"{fmt(r['eps']):>6} | {fmt(r['eq']):>6} | {fmt(r['fcf']):>6} | {fmt(r['yield'], 2):>6} | {fmt(r['ey'], 2):>6}"
         )
         print(row)
 
@@ -176,4 +183,3 @@ if __name__ == "__main__":
         print_table(valid_results, skipped)
     else:
         print("No valid stock data retrieved.")
-
