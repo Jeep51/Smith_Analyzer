@@ -138,14 +138,14 @@ def print_table(results, errors):
     results.sort(key=lambda x: (x["mf_combined"], -(x["ey"] or -999)))
 
     header = (
-        f"{'TICKER':<6} | {'PRICE':>8} | "
-        f"{'ROCE':>6} | {'ROIC':>6} | {'CONV':>6} | {'SALES':>6} | "
-        f"{'EPS':>6} | {'EQUITY':>6} | {'FCF_G':>6} | {'FCFYld':>6} | {'EY':>6} | {'MR':>3}"
+        f"{'TICKER':<6} | {'PRICE':>9} | "
+        f"{'ROCE':>7} | {'ROIC':>7} | {'CONV':>7} | {'SALES':>7} | "
+        f"{'EPS':>7} | {'EQUITY':>7} | {'FCF_G':>7} | {'FCFYld':>7} | {'EY':>7} | {'MR':>4}"
     )
     targets = (
-        f"{'Target':<6} | {'':>8} | "
-        f"{'(>15%)':>6} | {'(>10%)':>6} | {'(>80%)':>6} | {'(>10%)':>6} | "
-        f"{'(>10%)':>6} | {'(>10%)':>6} | {'(>10%)':>6} | {'(>4.0%)':>6} | {'(>6.0%)':>6} | {'Rk':>3}"
+        f"{'Target':<6} | {'':>9} | "
+        f"{'(>15%)':>7} | {'(>10%)':>7} | {'(>80%)':>7} | {'(>10%)':>7} | "
+        f"{'(>10%)':>7} | {'(>10%)':>7} | {'(>10%)':>7} | {'(>4.0%)':>7} | {'(>6.0%)':>7} | {'':>4}"
     )
 
     print("\n" + "=" * len(header))
@@ -154,11 +154,12 @@ def print_table(results, errors):
     print("-" * len(header))
 
     for r in results:
+        price_str = f"${r['price']:,.2f}"
         row = (
-            f"{r['ticker']:<6} | ${r['price']:>7.2f} | "
-            f"{fmt(r['roce']):>6} | {fmt(r['roic']):>6} | {fmt(r['conv']):>6} | {fmt(r['sales']):>6} | "
-            f"{fmt(r['eps']):>6} | {fmt(r['eq']):>6} | {fmt(r['fcf']):>6} | {fmt(r['yield'], 2):>6} | "
-            f"{fmt(r['ey'], 2):>6} | {r['mr']:>3}"
+            f"{r['ticker']:<6} | {price_str:>9} | "
+            f"{fmt(r['roce']):>7} | {fmt(r['roic']):>7} | {fmt(r['conv']):>7} | {fmt(r['sales']):>7} | "
+            f"{fmt(r['eps']):>7} | {fmt(r['eq']):>7} | {fmt(r['fcf']):>7} | {fmt(r['yield'], 2):>7} | "
+            f"{fmt(r['ey'], 2):>7} | {r['mr']:>4}"
         )
         print(row)
 
