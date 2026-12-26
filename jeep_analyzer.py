@@ -93,7 +93,7 @@ def get_stock_metrics(ticker_symbol):
     cash_conv = (fcf_now / net_now) * 100.0 if (fcf_now is not None and net_now and net_now > 0) else None
     fcf_yield = (fcf_now / market_cap) * 100.0 if (fcf_now is not None and market_cap and market_cap > 0) else None
 
-    # 3. Earnings Yield (EBIT / Enterprise Value > 6.0%)
+    # 3. Magic Formula Earnings Yield (EBIT / Enterprise Value > 6.0%)
     earnings_yield = (ebit_now / ev) * 100.0 if (ebit_now is not None and ev and ev > 0) else None
 
     # 4. Phil Town 4 Growth CAGRs (> 10%)
@@ -102,23 +102,9 @@ def get_stock_metrics(ticker_symbol):
     eq_cagr    = get_metric_cagr(bal, ["Stockholders Equity", "Total Stockholder Equity"])
     fcf_cagr   = get_metric_cagr(cf, ["Free Cash Flow"])
 
-    # 9-Point Jeep Scorecard
-    checks = [
-        (avg_roce is not None and avg_roce >= 15.0),
-        (avg_roic is not None and avg_roic >= 10.0),
-        (cash_conv is not None and cash_conv >= 80.0),
-        (sales_cagr is not None and sales_cagr >= 10.0),
-        (eps_cagr is not None and eps_cagr >= 10.0),
-        (eq_cagr is not None and eq_cagr >= 10.0),
-        (fcf_cagr is not None and fcf_cagr >= 10.0),
-        (fcf_yield is not None and fcf_yield >= 4.0),
-        (earnings_yield is not None and earnings_yield >= 6.0)
-    ]
-
     return {
         "ticker": ticker_symbol.upper(),
         "price": price,
-        "score": sum(checks),
         "roce": avg_roce,
         "roic": avg_roic,
         "conv": cash_conv,
@@ -130,18 +116,36 @@ def get_stock_metrics(ticker_symbol):
         "ey": earnings_yield
     }
 
+def assign_magic_ranks(results):
+    """Calculates Joel Greenblatt's Magic Rank (MR) across the entered batch."""
+    by_roic = sorted(results, key=lambda x: x["roic"] if x["roic"] is not None else -999, reverse=True)
+    roic_ranks = {r["ticker"]: idx + 1 for idx, r in enumerate(by_roic)}
+
+    by_ey = sorted(results, key=lambda x: x["ey"] if x["ey"] is not None else -999, reverse=True)
+    ey_ranks = {r["ticker"]: idx + 1 for idx, r in enumerate(by_ey)}
+
+    for r in results:
+        r["mf_combined"] = roic_ranks[r["ticker"]] + ey_ranks[r["ticker"]]
+
+    by_magic = sorted(results, key=lambda x: (x["mf_combined"], -(x["ey"] or -999)))
+    for idx, r in enumerate(by_magic):
+        r["mr"] = f"#{idx + 1}"
+
 def print_table(results, errors):
-    results.sort(key=lambda x: (x["score"], x["roic"] or -999), reverse=True)
+    assign_magic_ranks(results)
+
+    # Sort table from #1 Magic Rank downward
+    results.sort(key=lambda x: (x["mf_combined"], -(x["ey"] or -999)))
 
     header = (
-        f"{'TICKER':<6} | {'PRICE':>8} | {'SCORE':>5} | "
+        f"{'TICKER':<6} | {'PRICE':>8} | "
         f"{'ROCE':>6} | {'ROIC':>6} | {'CONV':>6} | {'SALES':>6} | "
-        f"{'EPS':>6} | {'EQUITY':>6} | {'FCF_G':>6} | {'FCFYld':>6} | {'EY':>6}"
+        f"{'EPS':>6} | {'EQUITY':>6} | {'FCF_G':>6} | {'FCFYld':>6} | {'EY':>6} | {'MR':>3}"
     )
     targets = (
-        f"{'Target':<6} | {'':>8} | {'(/9)':>5} | "
+        f"{'Target':<6} | {'':>8} | "
         f"{'(>15%)':>6} | {'(>10%)':>6} | {'(>80%)':>6} | {'(>10%)':>6} | "
-        f"{'(>10%)':>6} | {'(>10%)':>6} | {'(>10%)':>6} | {'(>4.0%)':>6} | {'(>6.0%)':>6}"
+        f"{'(>10%)':>6} | {'(>10%)':>6} | {'(>10%)':>6} | {'(>4.0%)':>6} | {'(>6.0%)':>6} | {'Rk':>3}"
     )
 
     print("\n" + "=" * len(header))
@@ -151,9 +155,10 @@ def print_table(results, errors):
 
     for r in results:
         row = (
-            f"{r['ticker']:<6} | ${r['price']:>7.2f} | {r['score']:>3}/9 | "
+            f"{r['ticker']:<6} | ${r['price']:>7.2f} | "
             f"{fmt(r['roce']):>6} | {fmt(r['roic']):>6} | {fmt(r['conv']):>6} | {fmt(r['sales']):>6} | "
-            f"{fmt(r['eps']):>6} | {fmt(r['eq']):>6} | {fmt(r['fcf']):>6} | {fmt(r['yield'], 2):>6} | {fmt(r['ey'], 2):>6}"
+            f"{fmt(r['eps']):>6} | {fmt(r['eq']):>6} | {fmt(r['fcf']):>6} | {fmt(r['yield'], 2):>6} | "
+            f"{fmt(r['ey'], 2):>6} | {r['mr']:>3}"
         )
         print(row)
 
